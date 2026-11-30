@@ -224,11 +224,11 @@ export default function NavidadScreen() {
         >
           {/* Encabezado caligráfico */}
           <View style={styles.headerBlock}>
-            <Text style={styles.scriptTitle}>Feliz</Text>
+            <Text style={styles.scriptTitle}>{'\u00A0Feliz\u00A0'}</Text>
             <View style={styles.scriptSecondRow}>
               <FlourishLeft />
               <Text style={[styles.scriptTitle, styles.scriptSecondLine]}>
-                Navidad
+                {'\u00A0Navidad\u00A0'}
               </Text>
               <FlourishRight />
             </View>
@@ -317,9 +317,10 @@ const styles = StyleSheet.create({
   scriptTitle: {
     fontFamily: 'GreatVibes',
     fontSize: 54,
-    lineHeight: 70,
-    paddingHorizontal: 18,
-    paddingVertical: 2,
+    lineHeight: 74,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    includeFontPadding: true,
     color: '#FFFDF8',
     textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.22)',
@@ -330,10 +331,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -18,
+    marginTop: -20,
   },
   scriptSecondLine: {
-    marginHorizontal: -6,
+    marginHorizontal: -10,
   },
   nameTitle: {
     fontFamily: 'Chewy',

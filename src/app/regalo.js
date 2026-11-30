@@ -211,8 +211,10 @@ export default function RegaloScreen() {
               },
             ]}
           >
-            <Text style={styles.scriptTitle}>Feliz</Text>
-            <Text style={[styles.scriptTitle, styles.scriptSecond]}>Navidad</Text>
+            <Text style={styles.scriptTitle}>{'\u00A0Feliz\u00A0'}</Text>
+            <Text style={[styles.scriptTitle, styles.scriptSecond]}>
+              {'\u00A0Navidad\u00A0'}
+            </Text>
 
             {/* Línea dorada brillante que se despliega desde el centro */}
             <Animated.View
@@ -378,11 +380,12 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   scriptTitle: {
+    width: '100%',
     fontFamily: 'GreatVibes',
     fontSize: 60,
-    lineHeight: 78,
-    paddingHorizontal: 20,
-    paddingVertical: 2,
+    lineHeight: 82,
+    paddingVertical: 4,
+    includeFontPadding: true,
     color: '#FFFFFF',
     textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.22)',
@@ -390,7 +393,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
   },
   scriptSecond: {
-    marginTop: -24,
+    marginTop: -26,
   },
   goldLineWrapper: {
     width: '84%',
