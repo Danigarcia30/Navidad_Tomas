@@ -18,7 +18,8 @@ export default function RootLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: '#8B1E1B' },
-          animation: 'fade',
+          animation: 'fade_from_bottom',
+          animationDuration: 420,
         }}
       >
         <Stack.Screen name="index" />

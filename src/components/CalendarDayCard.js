@@ -155,6 +155,8 @@ export default function CalendarDayCard({
 
   const [giftScale] = useState(() => new Animated.Value(isUnlocked ? 1 : 0.72));
   const [giftOpacity] = useState(() => new Animated.Value(isUnlocked ? 1 : 0));
+  const [giftJumpY] = useState(() => new Animated.Value(0));
+  const [giftRotate] = useState(() => new Animated.Value(0));
   const [sparkleProgress] = useState(() => new Animated.Value(0));
   const [readyPulse] = useState(() => new Animated.Value(1));
 
@@ -164,6 +166,8 @@ export default function CalendarDayCard({
       lockOpacity.setValue(0);
       giftOpacity.setValue(1);
       giftScale.setValue(1);
+      giftJumpY.setValue(0);
+      giftRotate.setValue(0);
     } else if (!isUnlocking) {
       lockOpacity.setValue(1);
       lockScale.setValue(1);
@@ -171,6 +175,8 @@ export default function CalendarDayCard({
       lockRotate.setValue(0);
       giftOpacity.setValue(0);
       giftScale.setValue(0.72);
+      giftJumpY.setValue(0);
+      giftRotate.setValue(0);
     }
   }, [
     isUnlocked,
@@ -181,6 +187,8 @@ export default function CalendarDayCard({
     lockRotate,
     giftOpacity,
     giftScale,
+    giftJumpY,
+    giftRotate,
   ]);
 
   // Pulso suave para indicar qué candado ya se puede abrir hoy
@@ -209,6 +217,80 @@ export default function CalendarDayCard({
     pulse.start();
     return () => pulse.stop();
   }, [isDateReached, isUnlocked, isUnlocking, readyPulse]);
+
+  // Cada 3 segundos: el regalito da un saltito, rota rápido de lado a lado y vuelve a su lugar
+  useEffect(() => {
+    if (!isUnlocked || isUnlocking) {
+      giftJumpY.setValue(0);
+      giftRotate.setValue(0);
+      return;
+    }
+
+    const giftLoop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(3000),
+        // Pequeña anticipación antes de saltar
+        Animated.parallel([
+          Animated.timing(giftScale, {
+            toValue: 0.92,
+            duration: 70,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(giftJumpY, {
+            toValue: 2,
+            duration: 70,
+            useNativeDriver: true,
+          }),
+        ]),
+        // Saltito hacia arriba + sacudida rápida en rotación de lado a lado
+        Animated.parallel([
+          Animated.sequence([
+            Animated.timing(giftJumpY, {
+              toValue: -11,
+              duration: 130,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: true,
+            }),
+            Animated.delay(190),
+            Animated.spring(giftJumpY, {
+              toValue: 0,
+              friction: 5,
+              tension: 150,
+              useNativeDriver: true,
+            }),
+          ]),
+          Animated.sequence([
+            Animated.timing(giftScale, {
+              toValue: 1.08,
+              duration: 120,
+              easing: Easing.out(Easing.quad),
+              useNativeDriver: true,
+            }),
+            Animated.delay(180),
+            Animated.spring(giftScale, {
+              toValue: 1,
+              friction: 5,
+              tension: 140,
+              useNativeDriver: true,
+            }),
+          ]),
+          Animated.sequence([
+            Animated.delay(50),
+            Animated.timing(giftRotate, { toValue: -1, duration: 55, useNativeDriver: true }),
+            Animated.timing(giftRotate, { toValue: 1, duration: 60, useNativeDriver: true }),
+            Animated.timing(giftRotate, { toValue: -0.8, duration: 55, useNativeDriver: true }),
+            Animated.timing(giftRotate, { toValue: 0.75, duration: 55, useNativeDriver: true }),
+            Animated.timing(giftRotate, { toValue: -0.35, duration: 50, useNativeDriver: true }),
+            Animated.timing(giftRotate, { toValue: 0, duration: 55, useNativeDriver: true }),
+          ]),
+        ]),
+      ])
+    );
+
+    giftLoop.start();
+    return () => giftLoop.stop();
+  }, [isUnlocked, isUnlocking, giftScale, giftJumpY, giftRotate]);
 
   const runLockedShake = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(
@@ -333,6 +415,11 @@ export default function CalendarDayCard({
     outputRange: ['-12deg', '0deg', '12deg'],
   });
 
+  const giftRotateDeg = giftRotate.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-14deg', '0deg', '14deg'],
+  });
+
   const giftSize = Math.round(cardSize * 0.66);
   const lockSize = Math.round(cardSize * 0.56);
   const isAvailableNow = isDateReached && !isUnlocked;
@@ -388,7 +475,11 @@ export default function CalendarDayCard({
                 width: giftSize,
                 height: giftSize,
                 opacity: giftOpacity,
-                transform: [{ scale: giftScale }],
+                transform: [
+                  { translateY: giftJumpY },
+                  { rotate: giftRotateDeg },
+                  { scale: giftScale },
+                ],
               },
             ]}
           >

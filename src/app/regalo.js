@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   Animated,
+  Easing,
   Modal,
   Pressable,
   ScrollView,
@@ -39,6 +40,70 @@ export default function RegaloScreen() {
   const [selectedGiftDay, setSelectedGiftDay] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
   const [toastOpacity] = useState(() => new Animated.Value(0));
+
+  // Animación de entrada escalonada al llegar desde el árbol
+  const [headerOpacity] = useState(() => new Animated.Value(0));
+  const [headerShiftY] = useState(() => new Animated.Value(-20));
+  const [goldLineScaleX] = useState(() => new Animated.Value(0));
+  const [gridOpacity] = useState(() => new Animated.Value(0));
+  const [gridShiftY] = useState(() => new Animated.Value(28));
+  const [gridScale] = useState(() => new Animated.Value(0.95));
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(headerOpacity, {
+        toValue: 1,
+        duration: 460,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(headerShiftY, {
+        toValue: 0,
+        duration: 460,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.sequence([
+        Animated.delay(130),
+        Animated.timing(goldLineScaleX, {
+          toValue: 1,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.delay(160),
+        Animated.parallel([
+          Animated.timing(gridOpacity, {
+            toValue: 1,
+            duration: 480,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.timing(gridShiftY, {
+            toValue: 0,
+            duration: 520,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: true,
+          }),
+          Animated.spring(gridScale, {
+            toValue: 1,
+            friction: 7,
+            tension: 70,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]),
+    ]).start();
+  }, [
+    headerOpacity,
+    headerShiftY,
+    goldLineScaleX,
+    gridOpacity,
+    gridShiftY,
+    gridScale,
+  ]);
 
   // 4 columnas exactas con márgenes equilibrados
   const horizontalPadding = 18;
@@ -137,12 +202,25 @@ export default function RegaloScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Encabezado caligráfico Feliz Navidad */}
-          <View style={styles.header}>
+          <Animated.View
+            style={[
+              styles.header,
+              {
+                opacity: headerOpacity,
+                transform: [{ translateY: headerShiftY }],
+              },
+            ]}
+          >
             <Text style={styles.scriptTitle}>Feliz</Text>
             <Text style={[styles.scriptTitle, styles.scriptSecond]}>Navidad</Text>
 
-            {/* Línea dorada brillante */}
-            <View style={styles.goldLineWrapper}>
+            {/* Línea dorada brillante que se despliega desde el centro */}
+            <Animated.View
+              style={[
+                styles.goldLineWrapper,
+                { transform: [{ scaleX: goldLineScaleX }] },
+              ]}
+            >
               <LinearGradient
                 colors={[
                   'rgba(255, 224, 102, 0)',
@@ -155,13 +233,22 @@ export default function RegaloScreen() {
                 end={{ x: 1, y: 0.5 }}
                 style={styles.goldLine}
               />
-            </View>
+            </Animated.View>
 
             <Text style={styles.subtitle}>Calendario de Tomy</Text>
-          </View>
+          </Animated.View>
 
           {/* Cuadrícula de 4 columnas */}
-          <View style={[styles.grid, { gap: gridGap }]}>
+          <Animated.View
+            style={[
+              styles.grid,
+              {
+                gap: gridGap,
+                opacity: gridOpacity,
+                transform: [{ translateY: gridShiftY }, { scale: gridScale }],
+              },
+            ]}
+          >
             {CALENDAR_DAYS.map((day) => {
               const isDateReached = activeDecDay >= day;
               const isUnlocked = Boolean(unlockedDays[day]);
@@ -179,7 +266,7 @@ export default function RegaloScreen() {
                 />
               );
             })}
-          </View>
+          </Animated.View>
 
           {/* Barra discreta al final para probar fechas antes de diciembre */}
           {isSimulatedDate && (
@@ -293,7 +380,9 @@ const styles = StyleSheet.create({
   scriptTitle: {
     fontFamily: 'GreatVibes',
     fontSize: 60,
-    lineHeight: 66,
+    lineHeight: 78,
+    paddingHorizontal: 20,
+    paddingVertical: 2,
     color: '#FFFFFF',
     textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.22)',
@@ -301,7 +390,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 6,
   },
   scriptSecond: {
-    marginTop: -16,
+    marginTop: -24,
   },
   goldLineWrapper: {
     width: '84%',

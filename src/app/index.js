@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Animated,
+  Easing,
   Pressable,
   StyleSheet,
   Text,
@@ -83,10 +84,40 @@ export default function NavidadScreen() {
   const { height: screenHeight } = useWindowDimensions();
   const [taps, setTaps] = useState(0);
   const [showGiftPanel, setShowGiftPanel] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const [progressFade] = useState(() => new Animated.Value(1));
   const [giftFade] = useState(() => new Animated.Value(0));
   const [giftSlide] = useState(() => new Animated.Value(18));
+  const [screenOpacity] = useState(() => new Animated.Value(1));
+  const [screenScale] = useState(() => new Animated.Value(1));
+
+  // Al volver desde el calendario, reinicia la pantalla desde cero (árbol apagado, 0 de 4)
+  useFocusEffect(
+    useCallback(() => {
+      setTaps(0);
+      setShowGiftPanel(false);
+      setIsTransitioning(false);
+      progressFade.setValue(1);
+      giftFade.setValue(0);
+      giftSlide.setValue(18);
+      screenScale.setValue(0.96);
+      Animated.parallel([
+        Animated.timing(screenOpacity, {
+          toValue: 1,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(screenScale, {
+          toValue: 1,
+          duration: 360,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }, [progressFade, giftFade, giftSlide, screenOpacity, screenScale])
+  );
 
   const showConfetti = taps >= MAX_TAPS;
   const percentage = Math.round((taps / MAX_TAPS) * 100);
@@ -124,7 +155,7 @@ export default function NavidadScreen() {
 
   const handleTreePress = () => {
     if (taps >= MAX_TAPS) {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
       return;
     }
 
@@ -133,16 +164,36 @@ export default function NavidadScreen() {
 
     if (next === MAX_TAPS) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-        () => {}
+        () => { }
       );
     } else {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
     }
   };
 
   const handleOpenGift = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    router.push('/regalo');
+    if (isTransitioning) {
+      return;
+    }
+    setIsTransitioning(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
+
+    Animated.parallel([
+      Animated.timing(screenOpacity, {
+        toValue: 0,
+        duration: 340,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(screenScale, {
+        toValue: 1.08,
+        duration: 340,
+        easing: Easing.inOut(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      router.push('/regalo');
+    });
   };
 
   const handleReset = () => {
@@ -162,72 +213,82 @@ export default function NavidadScreen() {
       <ConfettiBurst active={showConfetti} />
 
       <SafeAreaView style={styles.safeArea}>
-        {/* Encabezado caligráfico */}
-        <View style={styles.headerBlock}>
-          <Text style={styles.scriptTitle}>Feliz</Text>
-          <View style={styles.scriptSecondRow}>
-            <FlourishLeft />
-            <Text style={[styles.scriptTitle, styles.scriptSecondLine]}>
-              Navidad
-            </Text>
-            <FlourishRight />
+        <Animated.View
+          style={[
+            styles.sceneContent,
+            {
+              opacity: screenOpacity,
+              transform: [{ scale: screenScale }],
+            },
+          ]}
+        >
+          {/* Encabezado caligráfico */}
+          <View style={styles.headerBlock}>
+            <Text style={styles.scriptTitle}>Feliz</Text>
+            <View style={styles.scriptSecondRow}>
+              <FlourishLeft />
+              <Text style={[styles.scriptTitle, styles.scriptSecondLine]}>
+                Navidad
+              </Text>
+              <FlourishRight />
+            </View>
+            <Text style={styles.nameTitle}>Para Tomás</Text>
           </View>
-          <Text style={styles.nameTitle}>Para Tomás</Text>
-        </View>
 
-        {/* Árbol interactivo central */}
-        <View style={styles.treeSection}>
-          <ChristmasTree
-            level={taps}
-            onPress={handleTreePress}
-            width={treeWidth}
-          />
-        </View>
+          {/* Árbol interactivo central */}
+          <View style={styles.treeSection}>
+            <ChristmasTree
+              level={taps}
+              onPress={handleTreePress}
+              width={treeWidth}
+            />
+          </View>
 
-        {/* Zona inferior: barra de progreso -> mensaje y botón Mi Regalo */}
-        <View style={styles.bottomSection}>
-          {/* Bloque de progreso (se desvanece tras el 4to toque) */}
-          <Animated.View
-            pointerEvents={showGiftPanel ? 'none' : 'auto'}
-            style={[styles.progressContainer, { opacity: progressFade }]}
-          >
-            <ProgressBar progress={taps / MAX_TAPS} />
-            <Text style={styles.progressStatus}>
-              {percentage}% encendido - {taps} de {MAX_TAPS}
-            </Text>
-            <Text style={styles.tapHint}>toca 4 veces para encenderlo</Text>
-          </Animated.View>
+          {/* Zona inferior: barra de progreso -> mensaje y botón Mi Regalo */}
+          <View style={styles.bottomSection}>
+            {/* Bloque de progreso (se desvanece tras el 4to toque) */}
+            <Animated.View
+              pointerEvents={showGiftPanel ? 'none' : 'auto'}
+              style={[styles.progressContainer, { opacity: progressFade }]}
+            >
+              <ProgressBar progress={taps / MAX_TAPS} />
+              <Text style={styles.progressStatus}>
+                {percentage}% encendido - {taps} de {MAX_TAPS}
+              </Text>
+              <Text style={styles.tapHint}>toca 4 veces para encenderlo</Text>
+            </Animated.View>
 
-          {/* Bloque final: dedicatoria + botón Mi Regalo */}
-          <Animated.View
-            pointerEvents={showGiftPanel ? 'auto' : 'none'}
-            style={[
-              styles.giftContainer,
-              {
-                opacity: giftFade,
-                transform: [{ translateY: giftSlide }],
-              },
-            ]}
-          >
-            <Text style={styles.loveMessage}>24 días de mi cariño para ti</Text>
-            <Text style={styles.loveSub}>ti amu</Text>
-
-            <Pressable
-              onPress={handleOpenGift}
-              style={({ pressed }) => [
-                styles.giftButton,
-                pressed && styles.giftButtonPressed,
+            {/* Bloque final: dedicatoria + botón Mi Regalo */}
+            <Animated.View
+              pointerEvents={showGiftPanel ? 'auto' : 'none'}
+              style={[
+                styles.giftContainer,
+                {
+                  opacity: giftFade,
+                  transform: [{ translateY: giftSlide }],
+                },
               ]}
             >
-              <GiftIcon size={22} color="#4A0714" />
-              <Text style={styles.giftButtonText}>Mi Regalo</Text>
-            </Pressable>
+              <Text style={styles.loveMessage}>24 días de mi cariño para ti</Text>
+              <Text style={styles.loveSub}>ti amu</Text>
 
-            <Pressable onPress={handleReset} style={styles.replayLink}>
-              <Text style={styles.replayText}>volver a encender</Text>
-            </Pressable>
-          </Animated.View>
-        </View>
+              <Pressable
+                onPress={handleOpenGift}
+                style={({ pressed }) => [
+                  styles.giftButton,
+                  pressed && styles.giftButtonPressed,
+                ]}
+              >
+                <GiftIcon size={22} color="#4A0714" />
+                <Text style={styles.giftButtonText}>Mi Regalo</Text>
+              </Pressable>
+
+              <Pressable onPress={handleReset} style={styles.replayLink}>
+                <Text style={styles.replayText}>volver a encender</Text>
+              </Pressable>
+            </Animated.View>
+          </View>
+        </Animated.View>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -239,11 +300,15 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    justifyContent: 'space-between',
-    alignItems: 'center',
     paddingHorizontal: 24,
     paddingTop: 12,
     paddingBottom: 24,
+  },
+  sceneContent: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   headerBlock: {
     alignItems: 'center',
@@ -252,7 +317,9 @@ const styles = StyleSheet.create({
   scriptTitle: {
     fontFamily: 'GreatVibes',
     fontSize: 54,
-    lineHeight: 62,
+    lineHeight: 70,
+    paddingHorizontal: 18,
+    paddingVertical: 2,
     color: '#FFFDF8',
     textAlign: 'center',
     textShadowColor: 'rgba(0, 0, 0, 0.22)',
@@ -263,10 +330,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -10,
+    marginTop: -18,
   },
   scriptSecondLine: {
-    marginHorizontal: 4,
+    marginHorizontal: -6,
   },
   nameTitle: {
     fontFamily: 'Chewy',
