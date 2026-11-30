@@ -1,0 +1,435 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import CalendarDayCard from '../components/CalendarDayCard';
+import SnowflakesHeader from '../components/SnowflakesHeader';
+
+// Del 6 al 25 de diciembre (primeras 4 filas: 6–21 igual que el video, deslizando hasta el 25)
+const CALENDAR_DAYS = Array.from({ length: 20 }, (_, idx) => idx + 6);
+
+function getInitialDecemberDay() {
+  const now = new Date();
+  // En diciembre real (mes 11 en JS), usa el día actual del teléfono
+  if (now.getMonth() === 11 && now.getDate() >= 6) {
+    return { day: now.getDate(), isSimulated: false };
+  }
+  // Antes del 6 de diciembre, arranca simulando el 6 de diciembre para poder probar el desbloqueo del #6
+  return { day: 6, isSimulated: true };
+}
+
+export default function RegaloScreen() {
+  const { width: screenWidth } = useWindowDimensions();
+  const initialDate = getInitialDecemberDay();
+
+  const [activeDecDay, setActiveDecDay] = useState(initialDate.day);
+  const [isSimulatedDate, setIsSimulatedDate] = useState(initialDate.isSimulated);
+  const [unlockedDays, setUnlockedDays] = useState({});
+  const [selectedGiftDay, setSelectedGiftDay] = useState(null);
+  const [toastMessage, setToastMessage] = useState('');
+  const [toastOpacity] = useState(() => new Animated.Value(0));
+
+  // 4 columnas exactas con márgenes equilibrados
+  const horizontalPadding = 18;
+  const gridGap = 10;
+  const cardSize = Math.floor(
+    (screenWidth - horizontalPadding * 2 - gridGap * 3) / 4
+  );
+
+  useEffect(() => {
+    if (!toastMessage) {
+      return;
+    }
+
+    toastOpacity.setValue(0);
+    Animated.timing(toastOpacity, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+
+    const timer = setTimeout(() => {
+      Animated.timing(toastOpacity, {
+        toValue: 0,
+        duration: 280,
+        useNativeDriver: true,
+      }).start(() => setToastMessage(''));
+    }, 2100);
+
+    return () => clearTimeout(timer);
+  }, [toastMessage, toastOpacity]);
+
+  const handleUnlock = (day) => {
+    setUnlockedDays((prev) => ({ ...prev, [day]: true }));
+  };
+
+  const handleLockedPress = (day) => {
+    setToastMessage(`Disponible el ${day} de diciembre`);
+  };
+
+  const handleOpenGift = (day) => {
+    setSelectedGiftDay(day);
+  };
+
+  const handleStepPreviewDay = (delta) => {
+    setIsSimulatedDate(true);
+    setActiveDecDay((prev) => {
+      const next = Math.max(5, Math.min(25, prev + delta));
+      // Si retrocede la fecha de prueba, vuelve a bloquear días futuros
+      if (next < prev) {
+        setUnlockedDays((curr) => {
+          const filtered = {};
+          Object.keys(curr).forEach((k) => {
+            if (Number(k) <= next) {
+              filtered[k] = true;
+            }
+          });
+          return filtered;
+        });
+      }
+      return next;
+    });
+  };
+
+  const handleResetDemo = () => {
+    setUnlockedDays({});
+    setActiveDecDay(6);
+    setIsSimulatedDate(true);
+  };
+
+  return (
+    <LinearGradient
+      colors={['#940E0E', '#870B0B', '#770808']}
+      style={styles.root}
+    >
+      <SnowflakesHeader />
+
+      <SafeAreaView style={styles.safeArea}>
+        {/* Botón sutil para regresar al árbol */}
+        <Pressable
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Volver al árbol de Navidad"
+          style={({ pressed }) => [
+            styles.backButton,
+            pressed && styles.backButtonPressed,
+          ]}
+        >
+          <Ionicons name="chevron-back" size={22} color="#FFFDF8" />
+        </Pressable>
+
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingHorizontal: horizontalPadding },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Encabezado caligráfico Feliz Navidad */}
+          <View style={styles.header}>
+            <Text style={styles.scriptTitle}>Feliz</Text>
+            <Text style={[styles.scriptTitle, styles.scriptSecond]}>Navidad</Text>
+
+            {/* Línea dorada brillante */}
+            <View style={styles.goldLineWrapper}>
+              <LinearGradient
+                colors={[
+                  'rgba(255, 224, 102, 0)',
+                  '#FACC15',
+                  '#FFF8C9',
+                  '#FACC15',
+                  'rgba(255, 224, 102, 0)',
+                ]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={styles.goldLine}
+              />
+            </View>
+
+            <Text style={styles.subtitle}>Calendario de Tomy</Text>
+          </View>
+
+          {/* Cuadrícula de 4 columnas */}
+          <View style={[styles.grid, { gap: gridGap }]}>
+            {CALENDAR_DAYS.map((day) => {
+              const isDateReached = activeDecDay >= day;
+              const isUnlocked = Boolean(unlockedDays[day]);
+
+              return (
+                <CalendarDayCard
+                  key={day}
+                  day={day}
+                  cardSize={cardSize}
+                  isDateReached={isDateReached}
+                  isUnlocked={isUnlocked}
+                  onUnlock={handleUnlock}
+                  onOpenGift={handleOpenGift}
+                  onLockedPress={handleLockedPress}
+                />
+              );
+            })}
+          </View>
+
+          {/* Barra discreta al final para probar fechas antes de diciembre */}
+          {isSimulatedDate && (
+            <View style={styles.previewBar}>
+              <Text style={styles.previewText}>
+                Vista prueba: {activeDecDay} de dic
+              </Text>
+              <View style={styles.previewActions}>
+                <Pressable
+                  onPress={() => handleStepPreviewDay(-1)}
+                  style={styles.previewChip}
+                >
+                  <Text style={styles.previewChipText}>-1 día</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => handleStepPreviewDay(1)}
+                  style={styles.previewChip}
+                >
+                  <Text style={styles.previewChipText}>+1 día</Text>
+                </Pressable>
+                <Pressable
+                  onPress={handleResetDemo}
+                  style={styles.previewChip}
+                >
+                  <Text style={styles.previewChipText}>Reiniciar</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+        </ScrollView>
+
+        {/* Aviso flotante cuando toca un regalo de fecha futura */}
+        {Boolean(toastMessage) && (
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.toast, { opacity: toastOpacity }]}
+          >
+            <Ionicons name="lock-closed" size={16} color="#FDE047" />
+            <Text style={styles.toastText}>{toastMessage}</Text>
+          </Animated.View>
+        )}
+
+        {/* Modal al abrir un regalo desbloqueado */}
+        <Modal
+          visible={selectedGiftDay !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setSelectedGiftDay(null)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalIconBadge}>
+                <Ionicons name="gift" size={32} color="#FACC15" />
+              </View>
+              <Text style={styles.modalTitle}>
+                Regalo del {selectedGiftDay} de diciembre
+              </Text>
+              <Text style={styles.modalBody}>
+                ¡Sorpresa desbloqueada para Tomy! Aquí podrás mostrar el
+                mensaje, foto o detalle especial de este día.
+              </Text>
+              <Pressable
+                onPress={() => setSelectedGiftDay(null)}
+                style={({ pressed }) => [
+                  styles.modalButton,
+                  pressed && styles.modalButtonPressed,
+                ]}
+              >
+                <Text style={styles.modalButtonText}>Cerrar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  backButton: {
+    position: 'absolute',
+    top: 48,
+    left: 14,
+    zIndex: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backButtonPressed: {
+    backgroundColor: 'rgba(0, 0, 0, 0.38)',
+  },
+  scrollContent: {
+    paddingTop: 10,
+    paddingBottom: 34,
+    alignItems: 'center',
+  },
+  header: {
+    width: '100%',
+    alignItems: 'center',
+    marginBottom: 22,
+  },
+  scriptTitle: {
+    fontFamily: 'GreatVibes',
+    fontSize: 60,
+    lineHeight: 66,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.22)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+  },
+  scriptSecond: {
+    marginTop: -16,
+  },
+  goldLineWrapper: {
+    width: '84%',
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  goldLine: {
+    width: '100%',
+    height: 3.5,
+    borderRadius: 99,
+  },
+  subtitle: {
+    fontFamily: 'Chewy',
+    fontSize: 28,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    letterSpacing: 0.4,
+    textShadowColor: 'rgba(0, 0, 0, 0.22)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
+  },
+  grid: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+  },
+  previewBar: {
+    marginTop: 22,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(0, 0, 0, 0.22)',
+    alignItems: 'center',
+    gap: 8,
+  },
+  previewText: {
+    color: 'rgba(255, 245, 230, 0.85)',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  previewActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  previewChip: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  previewChipText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  toast: {
+    position: 'absolute',
+    bottom: 26,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(32, 6, 6, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(253, 224, 71, 0.4)',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 999,
+  },
+  toastText: {
+    color: '#FFFDF8',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.62)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 320,
+    borderRadius: 24,
+    backgroundColor: '#961212',
+    borderWidth: 1.5,
+    borderColor: 'rgba(250, 204, 21, 0.55)',
+    padding: 24,
+    alignItems: 'center',
+    gap: 12,
+  },
+  modalIconBadge: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalTitle: {
+    fontFamily: 'Chewy',
+    fontSize: 23,
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  modalBody: {
+    color: '#FFEFE5',
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  modalButton: {
+    marginTop: 6,
+    backgroundColor: '#FACC15',
+    paddingVertical: 11,
+    paddingHorizontal: 32,
+    borderRadius: 999,
+  },
+  modalButtonPressed: {
+    backgroundColor: '#EAB308',
+    transform: [{ scale: 0.97 }],
+  },
+  modalButtonText: {
+    color: '#4A0714',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+});

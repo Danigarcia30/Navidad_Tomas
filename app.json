@@ -2,6 +2,7 @@
   "expo": {
     "name": "Navidad_Tomas",
     "slug": "Navidad_Tomas",
+    "scheme": "navidad-tomas",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,7 +19,13 @@
       }
     },
     "web": {
+      "bundler": "metro",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font"
+    ]
   }
 }
