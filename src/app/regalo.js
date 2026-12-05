@@ -15,10 +15,24 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CalendarDayCard from '../components/CalendarDayCard';
+import Day6LetterModal from '../components/Day6LetterModal';
+import Day7AudioModal from '../components/Day7AudioModal';
+import Day8PhotoModal from '../components/Day8PhotoModal';
+import Day9GameModal from '../components/Day9GameModal';
+import Day10HopeModal from '../components/Day10HopeModal';
+import Day11PrizeModal from '../components/Day11PrizeModal';
+import Day12AudioModal from '../components/Day12AudioModal';
+import Day13MessageModal from '../components/Day13MessageModal';
+import Day14GameModal from '../components/Day14GameModal';
 import SnowflakesHeader from '../components/SnowflakesHeader';
 
 // Del 6 al 25 de diciembre (primeras 4 filas: 6–21 igual que el video, deslizando hasta el 25)
 const CALENDAR_DAYS = Array.from({ length: 20 }, (_, idx) => idx + 6);
+
+// Temporalmente en true para abrir cualquier día sin esperar la fecha real
+const UNLOCK_ALL_FOR_PREVIEW = true;
+
+const CUSTOM_MODAL_DAYS = new Set([6, 7, 8, 9, 10, 11, 12, 13, 14]);
 
 function getInitialDecemberDay() {
   const now = new Date();
@@ -252,8 +266,10 @@ export default function RegaloScreen() {
             ]}
           >
             {CALENDAR_DAYS.map((day) => {
-              const isDateReached = activeDecDay >= day;
-              const isUnlocked = Boolean(unlockedDays[day]);
+              const isDateReached =
+                UNLOCK_ALL_FOR_PREVIEW || activeDecDay >= day;
+              const isUnlocked =
+                UNLOCK_ALL_FOR_PREVIEW || Boolean(unlockedDays[day]);
 
               return (
                 <CalendarDayCard
@@ -311,9 +327,65 @@ export default function RegaloScreen() {
           </Animated.View>
         )}
 
-        {/* Modal al abrir un regalo desbloqueado */}
+        {/* Modal especial de carta animada para el día 6 */}
+        <Day6LetterModal
+          visible={selectedGiftDay === 6}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de reproductor de audio para el día 7 */}
+        <Day7AudioModal
+          visible={selectedGiftDay === 7}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de recuerdo fotográfico para el día 8 */}
+        <Day8PhotoModal
+          visible={selectedGiftDay === 8}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de juego interactivo para el día 9 */}
+        <Day9GameModal
+          visible={selectedGiftDay === 9}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de frase de esperanza para el día 10 */}
+        <Day10HopeModal
+          visible={selectedGiftDay === 10}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de premio (platanito) para el día 11 */}
+        <Day11PrizeModal
+          visible={selectedGiftDay === 11}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de audio matutino para el día 12 */}
+        <Day12AudioModal
+          visible={selectedGiftDay === 12}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial con diseño mejorado para el día 13 */}
+        <Day13MessageModal
+          visible={selectedGiftDay === 13}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de juego interactivo para el día 14 */}
+        <Day14GameModal
+          visible={selectedGiftDay === 14}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal al abrir un regalo desbloqueado (otros días) */}
         <Modal
-          visible={selectedGiftDay !== null}
+          visible={
+            selectedGiftDay !== null && !CUSTOM_MODAL_DAYS.has(selectedGiftDay)
+          }
           transparent
           animationType="fade"
           onRequestClose={() => setSelectedGiftDay(null)}
