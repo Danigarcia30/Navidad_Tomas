@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 import Svg, {
   Circle,
@@ -15,6 +15,7 @@ import Svg, {
 
 const BASE_WIDTH = 280;
 const BASE_HEIGHT = 320;
+const BULB_STAGGER_MS = 150;
 
 // 16 luces ubicadas estrictamente dentro del follaje verde del árbol (4 niveles)
 const BULBS = [
@@ -46,6 +47,29 @@ const BULBS = [
 export default function ChristmasTree({ level, onPress, width = 250 }) {
   const height = Math.round((width * BASE_HEIGHT) / BASE_WIDTH);
   const [scaleAnim] = useState(() => new Animated.Value(1));
+  const targetLitCount = BULBS.filter((bulb) => bulb.level <= level).length;
+  const [litCount, setLitCount] = useState(targetLitCount);
+  const [prevLevel, setPrevLevel] = useState(level);
+
+  if (level !== prevLevel) {
+    setPrevLevel(level);
+    if (level === 0) {
+      setLitCount(0);
+    }
+  }
+
+  useEffect(() => {
+    if (level === 0 || litCount >= targetLitCount) {
+      return;
+    }
+
+    const delay = litCount === 0 ? 0 : BULB_STAGGER_MS;
+    const timer = setTimeout(() => {
+      setLitCount((prev) => Math.min(prev + 1, targetLitCount));
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [level, litCount, targetLitCount]);
 
   const handlePress = () => {
     Animated.sequence([
@@ -186,8 +210,8 @@ export default function ChristmasTree({ level, onPress, width = 250 }) {
           />
 
           {/* Todas las luces (apagadas y encendidas) en el mismo SVG del árbol */}
-          {BULBS.map((bulb) => {
-            const isLit = bulb.level <= level;
+          {BULBS.map((bulb, index) => {
+            const isLit = index < litCount;
             if (!isLit) {
               return (
                 <Circle

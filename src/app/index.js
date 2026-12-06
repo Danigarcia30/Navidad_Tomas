@@ -16,6 +16,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import ChristmasTree from '../components/ChristmasTree';
 import ConfettiBurst from '../components/ConfettiBurst';
 import ProgressBar from '../components/ProgressBar';
+import SnowfallBackground from '../components/SnowfallBackground';
 import StarfieldBackground from '../components/StarfieldBackground';
 
 const MAX_TAPS = 4;
@@ -210,6 +211,7 @@ export default function NavidadScreen() {
       style={styles.root}
     >
       <StarfieldBackground />
+      <SnowfallBackground />
       <ConfettiBurst active={showConfetti} />
 
       <SafeAreaView style={styles.safeArea}>

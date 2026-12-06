@@ -24,6 +24,17 @@ import Day11PrizeModal from '../components/Day11PrizeModal';
 import Day12AudioModal from '../components/Day12AudioModal';
 import Day13MessageModal from '../components/Day13MessageModal';
 import Day14GameModal from '../components/Day14GameModal';
+import Day15TicketModal from '../components/Day15TicketModal';
+import Day16BibleModal from '../components/Day16BibleModal';
+import Day17AlarmModal from '../components/Day17AlarmModal';
+import Day18SteamModal from '../components/Day18SteamModal';
+import Day19AudioModal from '../components/Day19AudioModal';
+import Day20QuizModal from '../components/Day20QuizModal';
+import Day21GoodMorningModal from '../components/Day21GoodMorningModal';
+import Day21PhotoModal from '../components/Day21PhotoModal';
+import Day23AdventureModal from '../components/Day23AdventureModal';
+import Day24PhotoModal from '../components/Day24PhotoModal';
+import Day25ChristmasModal from '../components/Day25ChristmasModal';
 import SnowflakesHeader from '../components/SnowflakesHeader';
 
 // Del 6 al 25 de diciembre (primeras 4 filas: 6–21 igual que el video, deslizando hasta el 25)
@@ -32,7 +43,9 @@ const CALENDAR_DAYS = Array.from({ length: 20 }, (_, idx) => idx + 6);
 // Temporalmente en true para abrir cualquier día sin esperar la fecha real
 const UNLOCK_ALL_FOR_PREVIEW = true;
 
-const CUSTOM_MODAL_DAYS = new Set([6, 7, 8, 9, 10, 11, 12, 13, 14]);
+const CUSTOM_MODAL_DAYS = new Set([
+  6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+]);
 
 function getInitialDecemberDay() {
   const now = new Date();
@@ -378,6 +391,72 @@ export default function RegaloScreen() {
         {/* Modal especial de juego interactivo para el día 14 */}
         <Day14GameModal
           visible={selectedGiftDay === 14}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de ticket del deseo para el día 15 */}
+        <Day15TicketModal
+          visible={selectedGiftDay === 15}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de cita bíblica para el día 16 */}
+        <Day16BibleModal
+          visible={selectedGiftDay === 16}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de alarma urgente para el día 17 */}
+        <Day17AlarmModal
+          visible={selectedGiftDay === 17}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de noche de Steam para el día 18 */}
+        <Day18SteamModal
+          visible={selectedGiftDay === 18}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de canción para el día 19 */}
+        <Day19AudioModal
+          visible={selectedGiftDay === 19}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de cuestionario para el día 20 */}
+        <Day20QuizModal
+          visible={selectedGiftDay === 20}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de foto de lunes para el día 21 */}
+        <Day21PhotoModal
+          visible={selectedGiftDay === 21}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de buenos días para el día 22 */}
+        <Day21GoodMorningModal
+          visible={selectedGiftDay === 22}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de aventura para el día 23 */}
+        <Day23AdventureModal
+          visible={selectedGiftDay === 23}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de meme Nochebuena para el día 24 */}
+        <Day24PhotoModal
+          visible={selectedGiftDay === 24}
+          onClose={() => setSelectedGiftDay(null)}
+        />
+
+        {/* Modal especial de Navidad para el día 25 */}
+        <Day25ChristmasModal
+          visible={selectedGiftDay === 25}
           onClose={() => setSelectedGiftDay(null)}
         />
 
